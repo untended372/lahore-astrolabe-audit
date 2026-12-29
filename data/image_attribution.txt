@@ -1,0 +1,8 @@
+Instrument: Khalili Collection SCI 53 (Monumental planispheric astrolabe, Lahore)
+File: File:Khalili Collection Islamic Art 05.jpg (saved locally as images/raw/sci53_front.jpg; do not commit raw image)
+Resolution: 2000 x 2596 px (front view)
+Source URL: https://en.wikipedia.org/wiki/File:Khalili_Collection_Islamic_Art_05.jpg
+Object Record: https://khalilicollections.org/collections/islamic-art/khalili-collection-islamic-art-large-planispheric-astrolabe-sci53/
+Credit: Khalili Collections (uploaded by Wikimedia User:MartinPoulter / KC WIR)
+License: CC BY-SA 3.0 IGO
+Notes: Outer diameter 52.6 cm (height 60.2 cm excl. shackle/ring); 6 plates, diameter 50.1 cm (R = 250.5 mm). Keep raw image local/git-ignored.
