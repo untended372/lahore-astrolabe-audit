@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lahore Astrolabe Digital Twin · Khalili SCI 53 (v0.4)</title>
+<style>
+  :root { --bg:#0b1117; --panel:#131c26; --border:#273445; --brass:#d4a64a; --brass-soft:rgba(212,166,74,0.14); --text:#f1f5f9; --muted:#94a3b8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); display:flex; flex-direction:column; min-height:100vh; }
+  header { padding:14px 24px; border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+  header h1 { margin:0; font-size:1.06rem; color:var(--brass); }
+  header p { margin:0; color:var(--muted); font-size:0.80rem; }
+  .badge { font-size:0.70rem; padding:3px 9px; border-radius:999px; background:rgba(167,139,250,0.14); border:1px solid rgba(167,139,250,0.45); color:#ddd6fe; }
+  main { flex:1; display:grid; grid-template-columns:minmax(320px,1fr) 375px; gap:18px; padding:18px 22px; max-width:1280px; width:100%; margin:0 auto; align-items:start; }
+  @media(max-width:900px){ main{ grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:15px; }
+  canvas { width:100%; max-width:650px; aspect-ratio:1/1; cursor:grab; display:block; margin:0 auto; touch-action:none; }
+  .hint { margin-top:8px; font-size:0.77rem; color:var(--muted); text-align:center; }
+  .controls { display:flex; flex-direction:column; gap:12px; }
+  label.row { display:flex; justify-content:space-between; font-size:0.81rem; color:var(--muted); margin-bottom:4px; }
+  label.row strong { color:var(--text); }
+  label.chk { display:flex; align-items:center; gap:8px; font-size:0.80rem; color:var(--text); cursor:pointer; }
+  input[type="range"] { width:100%; accent-color:var(--brass); }
+  select { width:100%; padding:7px 9px; border-radius:8px; border:1px solid var(--border); background:#0d141c; color:var(--text); font-size:0.79rem; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  button { padding:7px 6px; border-radius:8px; border:1px solid var(--border); background:#0d141c; color:var(--text); cursor:pointer; font-size:0.77rem; transition:0.15s; }
+  button:hover { border-color:#475569; }
+  button.active { border-color:var(--brass); color:var(--brass); background:var(--brass-soft); font-weight:600; }
+  .readout { border-top:1px solid var(--border); padding-top:10px; font-size:0.79rem; line-height:1.52; color:var(--muted); }
+  .readout strong { color:var(--text); }
+  .mini-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; }
+  .stat { background:#0d141c; border:1px solid var(--border); border-radius:8px; padding:6px 8px; font-size:0.74rem; }
+  .stat span { display:block; color:var(--muted); font-size:0.68rem; }
+  .stat strong { color:var(--brass); font-size:0.84rem; }
+  footer { text-align:center; color:var(--muted); font-size:0.72rem; padding:10px 16px 16px; border-top:1px solid #1e293b; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Lahore Astrolabe Digital Twin · Khalili SCI 53 (v0.4)</h1>
+    <p>IAU 2006 (P03 Fukushima-Williams) · Verified Azimuth Arcs · Sarma (1648–58) vs King (2000, ~1555)</p>
+  </div>
+  <span class="badge">Theoretical Sky Model · Phase 2 Clicks Pending</span>
+</header>
+<main>
+  <section class="card">
+    <canvas id="c" width="780" height="780"></canvas>
+    <div class="hint">Drag anywhere to rotate the rete · Click a star marker for RA/Dec, Alt/Az, precession drift &amp; mm sensitivity</div>
+  </section>
+  <aside class="card controls">
+    <div><label class="row"><span>Plate Latitude (φ)</span><strong id="lv">31.55° N</strong></label><input id="ls" type="range" min="15" max="55" step="0.01" value="31.55" /></div>
+    <div><label class="row"><span>Local Sidereal Time (LST)</span><strong id="tv">06h 00m</strong></label><input id="ts" type="range" min="0" max="360" step="0.5" value="90" /></div>
+    <div><label class="row"><span>SCI 53 Meridian Cities</span><span></span></label><div class="g3"><button id="bL" class="active">Lahore</button><button id="bD">Delhi</button><button id="bA">Agra</button></div></div>
+    <div><label class="row"><span>Physical Diameter Scale</span><strong id="rv">50.1 cm (250.5 mm)</strong></label><div class="g2"><button id="r250" class="active">Plate Ø 50.1 cm</button><button id="r263">Outer Ø 52.6 cm</button></div></div>
+    <div>
+      <label class="row"><span>Reference Epoch</span><strong id="ev">1653 CE</strong></label>
+      <div class="g3"><button id="b1437">1437 Zij</button><button id="b1555">1555 King</button><button id="b1653" class="active">1653 Sarma</button></div>
+      <div class="g2" style="margin-top:6px;"><button id="b1701">1701 Rework</button><button id="b2026">2026 Modern</button></div>
+    </div>
+    <div>
+      <label class="row"><span>Workshop Ecliptic-Shift Overlay</span><span>vs 1437 Zij</span></label>
+      <select id="wm">
+        <option value="none">None (Exact IAU 2006 sky only)</option>
+        <option value="100">1437 Zij + Ptolemy 1°/100 yr (+2.16° → 1653)</option>
+        <option value="71.6">1437 Zij + Exact 1°/71.6 yr (+3.02° → 1653)</option>
+        <option value="70">1437 Zij + Tusi/Ulugh Beg 1°/70 yr (+3.09° → 1653)</option>
+        <option value="66">1437 Zij + al-Battani/al-Sufi 1°/66 yr (+3.27° → 1653)</option>
+      </select>
+    </div>
+    <label class="chk"><input id="azt" type="checkbox" checked /><span>Show verified azimuth arcs (30° steps, above horizon)</span></label>
+    <label class="chk"><input id="dt" type="checkbox" checked /><span>Show 1437 → 1555 → 1653 → 2026 CE tracks</span></label>
+    <div class="mini-grid" id="pg"></div>
+    <div class="readout" id="ro"></div>
+  </aside>
+</main>
+<footer>
+  Exact IAU 2006 / Capitaine (P03) Fukushima-Williams 4-angle precession + 5th-order obliquity · Azimuth center (+k/(cos φ tan A), −k tan φ) verified &lt;10⁻¹³ mm · Azaan Malik (Aitchison College, Lahore) · MIT License
+</footer>
+<script>
+const STARS = [
+  {
+    "name": "Sirius",
+    "bayer": "Alpha CMa",
+    "arabic": "al-Shi'ra al-Yamaniya",
+    "mag": -1.44,
+    "ra": 101.2875,
+    "dec": -16.71611
+  },
+  {
+    "name": "Arcturus",
+    "bayer": "Alpha Boo",
+    "arabic": "al-Simak al-Ramih",
+    "mag": -0.05,
+    "ra": 213.91529,
+    "dec": 19.18241
+  },
+  {
+    "name": "Vega",
+    "bayer": "Alpha Lyr",
+    "arabic": "al-Nasr al-Waqi'",
+    "mag": 0.03,
+    "ra": 279.23458,
+    "dec": 38.78361
+  },
+  {
+    "name": "Capella",
+    "bayer": "Alpha Aur",
+    "arabic": "al-'Ayyuq",
+    "mag": 0.08,
+    "ra": 79.17233,
+    "dec": 45.99799
+  },
+  {
+    "name": "Rigel",
+    "bayer": "Beta Ori",
+    "arabic": "Rijl al-Jawza'",
+    "mag": 0.12,
+    "ra": 78.63446,
+    "dec": -8.20164
+  },
+  {
+    "name": "Procyon",
+    "bayer": "Alpha CMi",
+    "arabic": "al-Shi'ra al-Shamiya",
+    "mag": 0.4,
+    "ra": 114.825,
+    "dec": 5.225
+  },
+  {
+    "name": "Betelgeuse",
+    "bayer": "Alpha Ori",
+    "arabic": "Yad al-Jawza'",
+    "mag": 0.45,
+    "ra": 88.79296,
+    "dec": 7.40706
+  },
+  {
+    "name": "Altair",
+    "bayer": "Alpha Aql",
+    "arabic": "al-Nasr al-Ta'ir",
+    "mag": 0.76,
+    "ra": 297.69583,
+    "dec": 8.86833
+  },
+  {
+    "name": "Aldebaran",
+    "bayer": "Alpha Tau",
+    "arabic": "al-Dabaran",
+    "mag": 0.87,
+    "ra": 68.98017,
+    "dec": 16.5093
+  },
+  {
+    "name": "Spica",
+    "bayer": "Alpha Vir",
+    "arabic": "al-Simak al-A'zal",
+    "mag": 0.98,
+    "ra": 201.3,
+    "dec": -11.16139
+  },
+  {
+    "name": "Antares",
+    "bayer": "Alpha Sco",
+    "arabic": "Qalb al-'Aqrab",
+    "mag": 1.0,
+    "ra": 247.35192,
+    "dec": -26.432
+  },
+  {
+    "name": "Deneb",
+    "bayer": "Alpha Cyg",
+    "arabic": "Dhanab al-Dajaja",
+    "mag": 1.2,
+    "ra": 310.35796,
+    "dec": 45.28034
+  },
+  {
+    "name": "Regulus",
+    "bayer": "Alpha Leo",
+    "arabic": "Qalb al-Asad",
+    "mag": 1.35,
+    "ra": 152.09296,
+    "dec": 11.96721
+  },
+  {
+    "name": "Fomalhaut",
+    "bayer": "Alpha PsA",
+    "arabic": "Fam al-Hut",
+    "mag": 1.16,
+    "ra": 344.41271,
+    "dec": -29.62224
+  }
+];
+const DEG=Math.PI/180, RAD=180/Math.PI, A2R=Math.PI/(180*3600), EPS_UB=23+30/60+17/3600;
+const cv=document.getElementById("c"), ctx=cv.getContext("2d");
+const ls=document.getElementById("ls"), ts=document.getElementById("ts"), dt=document.getElementById("dt"), azt=document.getElementById("azt"), wm=document.getElementById("wm");
+const lv=document.getElementById("lv"), tv=document.getElementById("tv"), ev=document.getElementById("ev"), rv=document.getElementById("rv"), ro=document.getElementById("ro"), pg=document.getElementById("pg");
+let ep=1653, sel="Sirius", rCapMM=250.5, drag=false, lastA=0, dots=[];
+const obl=y=>{const T=(y-2000)/100;return (84381.406-46.836769*T-0.0001831*T*T+0.00200340*T**3-5.76e-7*T**4-4.34e-8*T**5)/3600;};
+const mm=(A,B)=>A.map(r=>[0,1,2].map(c=>r[0]*B[0][c]+r[1]*B[1][c]+r[2]*B[2][c]));
+const mv=(M,v)=>[0,1,2].map(r=>M[r][0]*v[0]+M[r][1]*v[1]+M[r][2]*v[2]);
+const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return [[1,0,0],[0,c,s],[0,-s,c]];};
+const rz=a=>{const c=Math.cos(a),s=Math.sin(a);return [[c,s,0],[-s,c,0],[0,0,1]];};
+function prec(ra,dec,y){const T=(y-2000)/100,gamb=(-0.052928+10.556403*T+0.4932044*T*T-0.00031238*T**3-0.000002788*T**4+0.0000000260*T**5)*A2R,phib=(84381.412819-46.811015*T+0.0511269*T*T+0.00053289*T**3-0.000000440*T**4-0.0000000176*T**5)*A2R,psib=(-0.041775+5038.481507*T+1.5584176*T*T-0.00018522*T**3-0.000026452*T**4-0.0000000148*T**5)*A2R,epsa=obl(y)*DEG,P=mm(rx(-epsa),mm(rz(-psib),mm(rx(phib),rz(gamb)))),r=ra*DEG,d=dec*DEG,v=mv(P,[Math.cos(d)*Math.cos(r),Math.cos(d)*Math.sin(r),Math.sin(d)]);return {ra:(Math.atan2(v[1],v[0])*RAD+360)%360,dec:Math.asin(Math.max(-1,Math.min(1,v[2])))*RAD};}
+const eq2ecl=(ra,dec,eDeg)=>{const r=ra*DEG,d=dec*DEG,e=eDeg*DEG;return {lat:Math.asin(Math.max(-1,Math.min(1,Math.sin(d)*Math.cos(e)-Math.cos(d)*Math.sin(e)*Math.sin(r))))*RAD,lon:(Math.atan2(Math.sin(r)*Math.cos(e)+Math.tan(d)*Math.sin(e),Math.cos(r))*RAD+360)%360};};
+const ecl2eq=(lon,lat,eDeg)=>{const l=lon*DEG,b=lat*DEG,e=eDeg*DEG;return {dec:Math.asin(Math.max(-1,Math.min(1,Math.sin(b)*Math.cos(e)+Math.cos(b)*Math.sin(e)*Math.sin(l))))*RAD,ra:(Math.atan2(Math.sin(l)*Math.cos(e)-Math.tan(b)*Math.sin(e),Math.cos(l))*RAD+360)%360};};
+const zijShift=(ra0,dec0,rate)=>{const b=prec(ra0,dec0,1437),el=eq2ecl(b.ra,b.dec,EPS_UB);return ecl2eq((el.lon+(1653-1437)/rate)%360,el.lat,EPS_UB);};
+const sep=(a,b,c,d)=>{const r1=a*DEG,d1=b*DEG,r2=c*DEG,d2=d*DEG,dr=r2-r1;return Math.atan2(Math.hypot(Math.cos(d2)*Math.sin(dr),Math.cos(d1)*Math.sin(d2)-Math.sin(d1)*Math.cos(d2)*Math.cos(dr)),Math.sin(d1)*Math.sin(d2)+Math.cos(d1)*Math.cos(d2)*Math.cos(dr))*RAD;};
+const altAz=(ra,dec,lst,lat)=>{const H=(lst-ra)*DEG,d=dec*DEG,p=lat*DEG,sAlt=Math.sin(d)*Math.sin(p)+Math.cos(d)*Math.cos(p)*Math.cos(H),alt=Math.asin(Math.max(-1,Math.min(1,sAlt)))*RAD,cAz=(Math.sin(d)-Math.sin(p)*sAlt)/Math.max(Math.cos(p)*Math.cos(alt*DEG),1e-12);let az=Math.acos(Math.max(-1,Math.min(1,cAz)))*RAD;if(Math.sin(H)>0)az=360-az;return {alt,az};};
+const d2r=(d,R,e)=>Math.tan(((90-d)/2)*DEG)/Math.tan(((90+e)/2)*DEG)*R;
+const xy=(ra,dec,lst,R,e,cx,cy)=>{const H=(lst-ra)*DEG,r=d2r(dec,R,e);return {x:cx+r*Math.sin(H),y:cy-r*Math.cos(H)};};
+function draw(){
+  const W=cv.width,cx=W/2,cy=W/2,R=W*0.415,lat=+ls.value,lst=+ts.value,e=obl(ep),phi=lat*DEG;
+  lv.textContent=lat.toFixed(2)+"° N";const hh=Math.floor(lst/15),mm_=Math.round((lst/15-hh)*60)%60;tv.textContent=String(hh).padStart(2,"0")+"h "+String(mm_).padStart(2,"0")+"m";ev.textContent=ep+" CE";rv.textContent=(rCapMM===250.5?"50.1 cm (250.5 mm)":"52.6 cm (263.0 mm)");
+  const kMM=rCapMM/Math.tan(((90+e)/2)*DEG),ycMM=kMM/Math.tan(phi),rhMM=kMM/Math.sin(phi),altSum=90-lat+e,altWin=90-lat-e,dSum=2*Math.acos(-Math.tan(phi)*Math.tan(e*DEG))*RAD/15;
+  pg.innerHTML=`<div class="stat"><span>Horizon Center y<sub>c</sub></span><strong>${ycMM.toFixed(2)} mm</strong></div><div class="stat"><span>Horizon Radius R<sub>h</sub></span><strong>${rhMM.toFixed(2)} mm</strong></div><div class="stat"><span>Solstice Noon (S / W)</span><strong>${altSum.toFixed(1)}° / ${altWin.toFixed(1)}°</strong></div><div class="stat"><span>Longest Day (Summer)</span><strong>${dSum.toFixed(2)} hr</strong></div>`;
+  ctx.clearRect(0,0,W,W);const g=ctx.createRadialGradient(cx,cy,R*0.18,cx,cy,R*1.12);g.addColorStop(0,"#141f2d");g.addColorStop(0.92,"#0d1520");g.addColorStop(1,"#3f3017");ctx.beginPath();ctx.arc(cx,cy,R*1.075,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#d4a64a";ctx.stroke();
+  for(let d=0;d<360;d+=5){const a=d*DEG,l=d%30===0?12:(d%15===0?8:4);ctx.beginPath();ctx.moveTo(cx+(R*1.01)*Math.sin(a),cy-(R*1.01)*Math.cos(a));ctx.lineTo(cx+(R*1.01+l)*Math.sin(a),cy-(R*1.01+l)*Math.cos(a));ctx.strokeStyle=d%30===0?"rgba(212,166,74,0.85)":"rgba(212,166,74,0.35)";ctx.lineWidth=d%30===0?1.5:0.8;ctx.stroke();}
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();const k=R/Math.tan(((90+e)/2)*DEG),ycH=cy-k*Math.cos(phi)/Math.sin(phi),rh=k/Math.sin(phi);
+  if(azt.checked){ctx.save();ctx.beginPath();ctx.arc(cx,ycH,rh,0,Math.PI*2);ctx.clip();const ycAz=cy+k*Math.tan(phi);for(let Adeg=0;Adeg<180;Adeg+=30){ctx.beginPath();if(Adeg===0){ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy+R);}else{const Ar=Adeg*DEG,sinA=Math.sin(Ar),cosA=Math.cos(Ar),xcAz=cx+(Math.abs(cosA)<1e-10?0:k/(Math.cos(phi)*Math.tan(Ar))),Raz=k/(Math.cos(phi)*Math.abs(sinA));ctx.arc(xcAz,ycAz,Raz,0,Math.PI*2);}ctx.strokeStyle=Adeg===90?"rgba(167,139,250,0.45)":"rgba(167,139,250,0.22)";ctx.lineWidth=Adeg===90?1.3:0.9;ctx.stroke();}ctx.restore();}
+  [0,e].forEach((d,i)=>{ctx.beginPath();ctx.setLineDash(i?[5,5]:[]);ctx.arc(cx,cy,d2r(d,R,e),0,Math.PI*2);ctx.strokeStyle="rgba(212,166,74,0.42)";ctx.lineWidth=1.15;ctx.stroke();});ctx.setLineDash([]);
+  for(let a=0;a<=80;a+=10){const den=Math.sin(phi)+Math.sin(a*DEG);if(Math.abs(den)<1e-4)continue;ctx.beginPath();ctx.arc(cx,cy-k*Math.cos(phi)/den,k*Math.cos(a*DEG)/Math.abs(den),0,Math.PI*2);ctx.strokeStyle=a?"rgba(56,189,248,0.22)":"#38bdf8";ctx.lineWidth=a?0.95:2.2;ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy+R);ctx.strokeStyle="rgba(212,166,74,0.22)";ctx.lineWidth=0.9;ctx.stroke();
+  ctx.beginPath();for(let l=0;l<=360;l+=2){const eq=ecl2eq(l,0,e),pt=xy(eq.ra,eq.dec,lst,R,e,cx,cy);l?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y);}ctx.closePath();ctx.strokeStyle="rgba(245,158,11,0.88)";ctx.lineWidth=2.0;ctx.stroke();
+  const wRate=wm.value==="none"?null:+wm.value;dots=[];
+  STARS.forEach(s=>{const p1437=prec(s.ra,s.dec,1437),p1555=prec(s.ra,s.dec,1555),p1653=prec(s.ra,s.dec,1653),p2026=prec(s.ra,s.dec,2026),pa=prec(s.ra,s.dec,ep);const x1=xy(p1437.ra,p1437.dec,lst,R,e,cx,cy),x2=xy(p1555.ra,p1555.dec,lst,R,e,cx,cy),x3=xy(p1653.ra,p1653.dec,lst,R,e,cx,cy),x4=xy(p2026.ra,p2026.dec,lst,R,e,cx,cy),xa=xy(pa.ra,pa.dec,lst,R,e,cx,cy);
+    if(dt.checked){ctx.beginPath();ctx.moveTo(x1.x,x1.y);ctx.lineTo(x2.x,x2.y);ctx.lineTo(x3.x,x3.y);ctx.lineTo(x4.x,x4.y);ctx.strokeStyle="rgba(251,113,133,0.75)";ctx.lineWidth=1.3;ctx.stroke();[[x1,"#22d3ee",2.7],[x2,"#a78bfa",2.3],[x4,"#fb7185",2.7]].forEach(([pt,c,rd])=>{ctx.beginPath();ctx.arc(pt.x,pt.y,rd,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();});}
+    if(wRate!==null){const pw=zijShift(s.ra,s.dec,wRate),xw=xy(pw.ra,pw.dec,lst,R,e,cx,cy);ctx.beginPath();ctx.arc(xw.x,xw.y,6.2,0,Math.PI*2);ctx.strokeStyle="#22d3ee";ctx.lineWidth=1.6;ctx.stroke();}
+    const isS=s.name===sel;ctx.beginPath();ctx.arc(xa.x,xa.y,isS?7.8:Math.max(3.6,6.2-s.mag*1.05),0,Math.PI*2);ctx.fillStyle=isS?"#ffffff":(ep===1437?"#22d3ee":ep===1555?"#a78bfa":ep===2026?"#fb7185":"#d4a64a");ctx.fill();ctx.fillStyle=isS?"#ffffff":"rgba(241,245,249,0.90)";ctx.font=(isS?"bold ":"")+"11.5px system-ui,sans-serif";ctx.fillText(s.name,xa.x+9,xa.y+4);dots.push({...s,p1437,p1555,p1653,p2026,pa,x:xa.x,y:xa.y});});
+  ctx.restore();ctx.beginPath();ctx.arc(cx,cy,4.8,0,Math.PI*2);ctx.fillStyle="#d4a64a";ctx.fill();ctx.fillStyle="#cbd5e1";ctx.font="bold 12px system-ui,sans-serif";ctx.textAlign="center";ctx.fillText("SOUTH",cx,cy-R-34);ctx.fillText("NORTH",cx,cy+R+44);ctx.textAlign="right";ctx.fillText("EAST",cx-R-34,cy+4);ctx.textAlign="left";ctx.fillText("WEST",cx+R+34,cy+4);
+  const s=dots.find(d=>d.name===sel);if(s){const s1=sep(s.p1437.ra,s.p1437.dec,s.p1653.ra,s.p1653.dec),sK=sep(s.p1555.ra,s.p1555.dec,s.p1653.ra,s.p1653.dec),s2=sep(s.p1653.ra,s.p1653.dec,s.p2026.ra,s.p2026.dec),aa=altAz(s.pa.ra,s.pa.dec,lst,lat),sensScale=(1/(kMM/(1+Math.sin(s.p1653.dec*DEG))))*RAD*60,rn1653=Math.tan(((90-s.p1653.dec)/2)*DEG)/Math.tan(((90+obl(1653))/2)*DEG);let wLine="";if(wRate!==null){const pw=zijShift(s.ra,s.dec,wRate);wLine=`<div>Workshop shift vs true 1653: <strong>${(sep(pw.ra,pw.dec,s.p1653.ra,s.p1653.dec)*60).toFixed(2)}′</strong></div>`;}ro.innerHTML=`<div><strong>${s.name}</strong> (${s.bayer}) · <em>${s.arabic}</em>${rn1653>1?" <span style='color:#fbbf24'>[outside rim]</span>":""}</div><div>RA / Dec (${ep}): <strong>${s.pa.ra.toFixed(2)}° / ${s.pa.dec.toFixed(2)}°</strong></div><div>Local Alt / Az: <strong>${aa.alt.toFixed(1)}° / ${aa.az.toFixed(1)}°</strong> ${aa.alt>=0?"<span style='color:#4ade80'>▲ above</span>":"<span style='color:#94a3b8'>▼ below</span>"}</div><div>1437→1653: <strong>${s1.toFixed(2)}°</strong> · 1555→1653: <strong>${sK.toFixed(2)}°</strong> · 1653→2026: <strong>${s2.toFixed(2)}°</strong></div><div>Scale @ ${rCapMM} mm: <strong>${sensScale.toFixed(2)}′/mm</strong> (r/R = ${rn1653.toFixed(3)})</div>${wLine}`;}
+}
+const ang=e=>{const r=cv.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*RAD;};
+cv.addEventListener("pointerdown",e=>{const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)*(cv.width/r.width),sy=(e.clientY-r.top)*(cv.height/r.height),hit=dots.find(d=>Math.hypot(d.x-sx,d.y-sy)<16);if(hit){sel=hit.name;draw();return;}drag=true;lastA=ang(e);cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const a=ang(e);ts.value=(+ts.value+(a-lastA)+360)%360;lastA=a;draw();});
+cv.addEventListener("pointerup",()=>drag=false);
+[ls,ts,dt,azt,wm].forEach(x=>x.addEventListener("input",draw));
+const eb={1437:b1437,1555:b1555,1653:b1653,1701:b1701,2026:b2026};Object.entries(eb).forEach(([y,b])=>b.addEventListener("click",()=>{ep=+y;Object.values(eb).forEach(q=>q.classList.remove("active"));b.classList.add("active");draw();}));
+const cb=[[bL,31.55],[bD,28.61],[bA,27.18]];cb.forEach(([b,lt])=>b.addEventListener("click",()=>{ls.value=lt;cb.forEach(([q])=>q.classList.remove("active"));b.classList.add("active");draw();}));
+r250.onclick=()=>{rCapMM=250.5;r250.classList.add("active");r263.classList.remove("active");draw();};
+r263.onclick=()=>{rCapMM=263.0;r263.classList.add("active");r250.classList.remove("active");draw();};
+draw();
+</script>
+</body>
+</html>

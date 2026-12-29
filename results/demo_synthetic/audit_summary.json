@@ -1,0 +1,21 @@
+{
+  "model": "iau2006",
+  "proper_motion_applied": false,
+  "synthetic_demo": true,
+  "n_stars": 12,
+  "orientation_sign": 1,
+  "best_fit_epoch_rms_ce": 1675.0,
+  "min_rms_deg": 0.3162,
+  "best_fit_epoch_median_ce": 1654.0,
+  "min_median_deg": 0.2593,
+  "mc_95_ci_ce": [
+    1636.0,
+    1720.0
+  ],
+  "mc_std_yr": 21.8,
+  "rotation_offset_deg": 41.478,
+  "loo_epoch_range_ce": [
+    1654.0,
+    1694.0
+  ]
+}

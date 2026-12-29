@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software or dataset, please cite it as below."
+title: "Lahore Astrolabe Digital Twin & Precession Audit (Khalili SCI 53)"
+version: "0.4.0"
+date-released: "2026-12-29"
+license: MIT
+authors:
+  - family-names: Malik
+    given-names: Azaan
+    affiliation: "Aitchison College, Lahore, Pakistan"
+abstract: >-
+  Open-source astronomical and geometric audit pipeline for Mughal Lahore
+  astrolabes, anchored on Khalili Collection SCI 53 (outer dia 52.6 cm,
+  plate dia 50.1 cm). Tests competing historical attributions (S.R. Sarma
+  2017/2019: 1648-1658 CE Diya al-Din Muhammad vs. David A. King 2000:
+  ~1550s CE Maqsud Hirawi) and fixed-latitude Zij-i Sultani ecliptic-shift
+  models using IAU 2006 (P03) precession, Lieske (1977) parity checks,
+  Halir-Flusser/Fitzgibbon constrained ellipse rectification, and 4-point
+  DLT homography.
+# After archiving v1.0.0 on Zenodo (Phase 2), uncomment and insert DOI:
+# doi: "10.5281/zenodo.XXXXXXX"
+keywords: [astrolabe, Mughal astronomy, Lahore, precession, computational heritage, Khalili SCI 53]
